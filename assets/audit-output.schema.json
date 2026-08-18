@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "audit chain output",
+  "description": "Forced response shape for codex audit chains 1-4 (cross_audit.mjs --output-schema). Each finding must be anchored to a verbatim paper.md quote — findings that fail verify_quotes-style checking are discarded before ever reaching paper-model.json.",
+  "type": "object",
+  "properties": {
+    "chain": { "type": "string" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target_id": { "type": "string", "description": "id string exactly as it appears in paper-model.json" },
+          "issue_type": {
+            "type": "string",
+            "enum": ["overreach", "unsupported", "method_first", "beyond_model_boundary", "alternative_explanation", "missing_link"]
+          },
+          "statement": { "type": "string" },
+          "quote": { "type": "string", "description": "verbatim substring of paper.md" },
+          "section": { "type": "string" }
+        },
+        "required": ["target_id", "issue_type", "statement", "quote", "section"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["chain", "findings"],
+  "additionalProperties": false
+}

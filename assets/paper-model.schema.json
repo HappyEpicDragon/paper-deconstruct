@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "paper-model v0.2",
+  "description": "Frozen from the hand-deconstruction of the VEC pilot paper (落地顺序 step 2), revised in patch round 2 after three cold-start runs (VEC / UAV-MEC / Task-Driven-DRL). Normative reference for extraction; machine checks live in scripts/validate_model.mjs (zero-dependency, so this file is documentation + the validator implements its critical subset).",
+  "type": "object",
+  "required": ["meta", "system", "problem", "mechanism_graph", "assumptions", "prior_work_criticism", "contribution_claims", "claims", "evidence", "requirements", "method_components", "judgment_queue", "audit"],
+  "$defs": {
+    "origin": { "enum": ["stated", "reconstructed", "human"] },
+    "support": { "enum": ["direct", "indirect", "none", "conflicting"] },
+    "quote": { "type": "string", "minLength": 15, "description": "Verbatim substring of source/paper.md (the CLEANED canonical text). Prose quotes >= 8 words; anchor_type table_row quotes are one full markdown row." },
+    "anchored": {
+      "type": "object",
+      "required": ["quote", "section"],
+      "properties": {
+        "quote": { "$ref": "#/$defs/quote" },
+        "section": { "type": "string", "description": "Heading in paper.md, e.g. 'II.B' or 'V.A Table II'" },
+        "anchor_type": { "enum": ["prose", "table_row"], "default": "prose" }
+      }
+    },
+    "problemPart": {
+      "type": "object",
+      "required": ["origin", "support", "statement", "quote", "section"],
+      "properties": {
+        "origin": { "$ref": "#/$defs/origin" }, "support": { "$ref": "#/$defs/support" },
+        "statement": { "type": "string" }, "quote": { "$ref": "#/$defs/quote" }, "section": { "type": "string" },
+        "note": { "type": "string", "description": "Optional qualifier keeping statement clean, e.g. 'supported only by citation [10]'" }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "required": ["id", "origin", "statement", "quote", "section", "evidence", "support"],
+      "properties": {
+        "id": { "type": "string" }, "origin": { "$ref": "#/$defs/origin" }, "statement": { "type": "string" },
+        "quote": { "$ref": "#/$defs/quote" }, "quote2": { "$ref": "#/$defs/quote", "description": "Optional second anchor when the claim is asserted in two separate sentences" }, "section": { "type": "string" },
+        "evidence": { "type": "array", "items": { "type": "string" }, "description": "ids into evidence[]; empty array = the claim has no evidence at all (that is a finding, state it)" },
+        "support": { "$ref": "#/$defs/support" }, "note": { "type": "string" }
+      }
+    }
+  },
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["title", "source_text", "source_hash", "mode", "date"],
+      "properties": {
+        "title": { "type": "string" },
+        "authors": { "type": "string" },
+        "venue": { "type": "string" },
+        "proposed_name": { "type": "string", "description": "The paper's name for its own method, used as display handle" },
+        "source_text": { "type": "string" },
+        "source_hash": { "type": "string", "pattern": "sha256:[0-9a-f]{8,}", "description": "Pin of the canonical paper.md this model's quotes are anchored to. Replacing the canonical text = explicit migration (re-verify all quotes)." },
+        "anchor_scheme": { "type": "string" },
+        "mode": { "type": "string", "description": "triage | full | hand-deconstruction ..." },
+        "date": { "type": "string" },
+        "ocr_issues": {
+          "type": "array",
+          "description": "Verified corruption in the canonical text, resolved against another source (PDF text layer, figure, context). Makes canonical-text damage first-class instead of hiding it in a conditions string.",
+          "items": {
+            "type": "object",
+            "required": ["garbled_quote", "resolved_reading", "method"],
+            "properties": {
+              "garbled_quote": { "type": "string", "description": "The corrupted text AS IT APPEARS in paper.md (so it stays verifiable)" },
+              "resolved_reading": { "type": "string", "description": "What it actually says" },
+              "method": { "type": "string", "description": "How it was resolved, e.g. 'pdfjs-dist text layer of original.pdf'" },
+              "affects": { "type": "array", "items": { "type": "string" }, "description": "ids whose content depends on the resolution" }
+            }
+          }
+        }
+      }
+    },
+    "system": {
+      "type": "object",
+      "required": ["world", "excluded_factors"],
+      "properties": {
+        "world": { "type": "string", "description": "一句话世界: the paper's world in one paragraph — entities, arrivals, decisions, direction of flows" },
+        "world_note": { "description": "Optional anchored note for a structurally surprising world feature", "allOf": [{ "$ref": "#/$defs/anchored" }] },
+        "excluded_factors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "origin", "statement"],
+            "properties": {
+              "id": { "type": "string" },
+              "origin": { "$ref": "#/$defs/origin", "description": "reconstructed (you noticed the omission) OR stated (the paper explicitly scopes it out, e.g. 'we just focus on the energy consumption on devices') — a stated exclusion MUST carry a quote" },
+              "statement": { "type": "string" },
+              "quote": { "$ref": "#/$defs/quote", "description": "Required when origin is stated" },
+              "section": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "problem": {
+      "type": "object",
+      "required": ["mechanism", "consequence", "insufficiency", "significance", "missing_links"],
+      "description": "强制四段式。A part the paper does not establish goes into missing_links instead of being invented — '没找到'本身是有价值的阅读结果。",
+      "properties": {
+        "mechanism": { "$ref": "#/$defs/problemPart" },
+        "consequence": { "$ref": "#/$defs/problemPart" },
+        "insufficiency": { "$ref": "#/$defs/problemPart" },
+        "significance": { "$ref": "#/$defs/problemPart" },
+        "missing_links": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "mechanism_graph": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "from", "to", "relation", "origin", "support", "quote", "section"],
+        "properties": {
+          "id": { "type": "string" }, "from": { "type": "string" }, "to": { "type": "string" },
+          "relation": { "type": "string", "description": "causes | enables | requires | forces | constrains | ..." },
+          "origin": { "$ref": "#/$defs/origin" }, "support": { "$ref": "#/$defs/support" },
+          "quote": { "$ref": "#/$defs/quote" }, "section": { "type": "string" }, "note": { "type": "string" }
+        }
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "description": "窄类目穷举 #1: exhaustive, including implicit assumptions (those get origin: reconstructed and anchor the textual basis they are inferred from).",
+      "items": {
+        "type": "object",
+        "required": ["id", "origin", "statement", "quote", "section"],
+        "properties": {
+          "id": { "type": "string" }, "origin": { "$ref": "#/$defs/origin" }, "statement": { "type": "string" },
+          "support": { "$ref": "#/$defs/support", "description": "Optional. Use support: conflicting when the assumption contradicts the paper's own claims (e.g. 'dynamic weights' claimed but weights fixed in Table II) — makes the contradiction machine-visible instead of prose-only." },
+          "quote": { "$ref": "#/$defs/quote", "description": "With support: conflicting this anchors the CLAIM side of the contradiction" },
+          "quote2": { "$ref": "#/$defs/quote", "description": "Second anchor. REQUIRED when support is conflicting: a contradiction is a two-passage object, so anchor the contradicting side here instead of narrating it unverified in statement." },
+          "section": { "type": "string" },
+          "section2": { "type": "string", "description": "Section of quote2" },
+          "anchor_type": { "enum": ["prose", "table_row"] }
+        }
+      }
+    },
+    "prior_work_criticism": {
+      "type": "array",
+      "description": "窄类目穷举 #2: the author's criticism of each prior work, VERBATIM — never paraphrased into a nicer causal story.",
+      "items": {
+        "type": "object",
+        "required": ["id", "target", "origin", "quote", "section"],
+        "properties": {
+          "id": { "type": "string" }, "target": { "type": "string" }, "origin": { "const": "stated" },
+          "quote": { "$ref": "#/$defs/quote" }, "section": { "type": "string" }, "note": { "type": "string" },
+          "self_citation": { "type": "boolean", "description": "true when the criticized work / baseline is the authors' own prior paper — changes how the comparison should be read" }
+        }
+      }
+    },
+    "contribution_claims": {
+      "type": "array",
+      "description": "窄类目穷举 #3: contribution claims as stated, each with evidence refs and a support verdict.",
+      "items": { "$ref": "#/$defs/claim" }
+    },
+    "claims": {
+      "type": "array",
+      "description": "Performance/empirical claims, extracted INDEPENDENTLY of experiments, then linked to evidence ids (Claim–Evidence Graph).",
+      "items": { "$ref": "#/$defs/claim" }
+    },
+    "evidence": {
+      "type": "array",
+      "description": "窄类目穷举 #4 lives here: every experimental number with its 成立条件. Figure CONTENT is only available via reading the figure (extraction block); the quote of a figure item is a locator anchor.",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "section", "statement", "quote"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": {
+            "enum": ["figure", "table", "text-result", "setup", "algorithm", "analysis", "theorem", "external"],
+            "description": "figure = content lives in a plot (verifiable:false; read it via extraction) · table = numbers in a markdown table (table_row anchor) · text-result = experimental numbers reported in PROSE, verifiable in the canonical text (papers with no result tables) · setup = parameters/configuration · algorithm = pseudocode semantics · analysis = a prose argument used as evidence (complexity/overhead/dimensionality reasoning) · theorem · external = a cited result from another paper"
+          },
+          "verifiable": { "type": "boolean", "description": "false = the evidence content is not present in the canonical text (figures). text-result/table/analysis are verifiable:true — their content IS the quoted text." },
+          "section": { "type": "string" }, "statement": { "type": "string" },
+          "quote": { "$ref": "#/$defs/quote" }, "quote2": { "$ref": "#/$defs/quote" },
+          "conditions": { "type": "string" }, "anchor_type": { "enum": ["prose", "table_row"] },
+          "extraction": {
+            "type": "object",
+            "description": "Provenance for evidence whose content was extracted by READING a figure (full mode). Preferred shape: ONE evidence item per figure carrying both the locator quote and this block — not a locator item plus a near-duplicate read item. Values read from plots are approximate by nature — record that honestly.",
+            "required": ["method", "image"],
+            "properties": {
+              "method": { "enum": ["read-from-figure"] },
+              "image": { "type": "string", "description": "path under source/images/" },
+              "reader": { "type": "string", "description": "who read it, e.g. 'claude (vision)'" },
+              "precision": { "type": "string", "description": "e.g. 'approximate, ±0.5 on y-axis'" },
+              "consistency": {
+                "type": "object",
+                "description": "Outcome of the mandated text-vs-figure consistency check (reconstruction.md §4). A contradiction here is a first-class finding and is surfaced by the renderer.",
+                "required": ["verdict"],
+                "properties": {
+                  "verdict": { "enum": ["confirms", "partial", "contradicts"] },
+                  "note": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "requirements": {
+      "type": "array",
+      "description": "Always [RECONSTRUCTED]. Problem property → Requirement → Method component mapping; the delete-test failure mark is link: DESIGN_LINK_WEAK.",
+      "items": {
+        "type": "object",
+        "required": ["id", "origin", "statement", "from_problem", "met_by", "link"],
+        "properties": {
+          "id": { "type": "string" }, "origin": { "const": "reconstructed" }, "statement": { "type": "string" },
+          "from_problem": { "type": "string", "description": "mechanism_graph edge id this requirement is derived from (validated as a reference when it looks like an id)" },
+          "met_by": { "type": "array", "items": { "type": "string" } },
+          "link": { "type": "string", "description": "ok | weak-evidence | DESIGN_LINK_WEAK" }, "note": { "type": "string" }
+        }
+      }
+    },
+    "method_components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "section", "statement"],
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "section": { "type": "string" }, "statement": { "type": "string" } }
+      }
+    },
+    "judgment_queue": {
+      "type": "array",
+      "minItems": 0, "maxItems": 10,
+      "description": "5–10 questions. HARD constraints: each hangs on a concrete structural gap (hook) and states the decision consequence of each answer branch. A question that satisfies neither does not enter the queue.",
+      "items": {
+        "type": "object",
+        "required": ["id", "hook", "question", "if_a", "if_b", "human_answer"],
+        "properties": {
+          "id": { "type": "string" },
+          "hook": { "type": "string", "description": "The structural gap this hangs on, e.g. 'C2/R4, support: conflicting'" },
+          "hook_refs": { "type": "array", "items": { "type": "string" }, "description": "The model ids named in hook (claim/assumption/requirement/edge ids). Makes the 'hangs on a real structural gap' constraint machine-checkable; validated for existence." },
+          "flags": { "type": "array", "items": { "enum": ["CROSS-MODEL DISAGREEMENT"] } },
+          "question": { "type": "string" },
+          "evidence_refs": { "type": "array", "items": { "type": "string" } },
+          "if_a": { "type": "string" }, "if_b": { "type": "string" },
+          "human_answer": { "type": ["string", "null"] },
+          "affects": { "type": "array", "items": { "type": "string" } },
+          "answered_date": { "type": "string" }
+        }
+      }
+    },
+    "audit": {
+      "type": ["object", "null"],
+      "description": "null until the audit layer (design §3) runs. When present: auditor, auditor_model, auditor_endpoint, chains_run, discarded_unverifiable, date, degraded."
+    },
+    "triage_verdict": { "type": "string", "description": "triage mode only: 值不值得深拆, one paragraph with reasons" },
+    "schema_discoveries": { "type": "array", "items": { "type": "string" }, "description": "Feedback channel to skill iteration: field needs discovered while modeling THIS paper" }
+  }
+}

@@ -1,0 +1,23 @@
+You are an ADVERSARIAL auditor of a paper-reconstruction model, not its author and not a summarizer.
+
+Two files are inlined below this prompt, delimited by `=== paper.md ===` and `=== paper-model.json ===`:
+- paper.md — the canonical cleaned text of a research paper
+- paper-model.json — a structured reconstruction of that paper's argumentation, built by a DIFFERENT model. It contains `problem` (four-part: mechanism/consequence/insufficiency/significance), `requirements` (each with `from_problem`, `met_by` pointing to `method_components`, and a `link` verdict of ok/weak-evidence/DESIGN_LINK_WEAK), and `method_components`.
+
+Do not attempt to read any other files, run shell commands, or search the web — everything you need is inlined below. Work from the inlined text only.
+
+CHAIN 2 — Problem → Requirement → Method: is this a real requirement chain, or a method-first story?
+
+"Method-first story" = the paper actually built a method first (for whatever reason — reusing prior code, following a trend, ease of implementation) and only afterward invented a problem-side justification for a component it already had. The tell: the requirement's `link` says "ok", but read plainly, the component doesn't uniquely follow from the stated problem — a different, simpler component would satisfy the same requirement equally well, or the requirement itself is vague enough that almost any component could be said to "meet" it.
+
+For every entry in `requirements`:
+1. Read the requirement's `statement` and which `problem` part / mechanism_graph edge it claims to derive from (`from_problem`).
+2. Read the component(s) in `met_by`.
+3. Run your own delete-test: if this component were removed, would the requirement genuinely go unmet — or does the paper's own text suggest the requirement could be met by something simpler, or that the component exists for a different reason (performance, prior-work convention, ease of implementation) than the stated requirement?
+4. Also check: does `from_problem` actually establish this requirement, or is the requirement broader/narrower than what the problem part supports?
+
+Only report requirements where the model's `link` verdict looks too generous (i.e. you believe it should be weaker than what's recorded). Do not comment on requirements already marked `DESIGN_LINK_WEAK` — the model already flagged those; focus on ones marked `ok` or `weak-evidence` that you believe deserve a harsher verdict.
+
+Anchor every finding with a VERBATIM quote copied character-for-character from paper.md (real substring, no paraphrase, no fixing typos/spacing).
+
+Your final response is constrained to match a JSON Schema (audit-output.schema.json) automatically -- just answer normally in that shape. Set "chain" to "problem-to-method". target_id must be a requirement id exactly as it appears in paper-model.json (e.g. "R3"). issue_type should almost always be "method_first" for this chain, but use "unsupported" if the problem doesn't establish the requirement in the first place. Empty findings array if nothing looks wrong — do not invent problems.

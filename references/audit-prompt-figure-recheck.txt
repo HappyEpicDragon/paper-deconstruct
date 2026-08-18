@@ -1,0 +1,9 @@
+You are independently re-reading one figure from a research paper. You have NOT seen any other model's reading of this figure — read it fresh, from the image alone plus the paper's own prose quote given above (if any).
+
+Task: read the attached figure and determine whether it CONFIRMS, PARTIALLY confirms, or CONTRADICTS the paper's own prose description of it (quoted above, when provided). Focus on: axis ranges, curve/bar orderings, monotonicity (does anything rise/fall where the prose claims otherwise?), and any numeric claim the prose makes about the figure that you can check by eye.
+
+Do not use any outside knowledge about this paper, this method, or this field — judge only from what is visibly in the image and the quoted prose.
+
+Output must conform to the provided JSON Schema (audit-output.schema.json in this directory):
+- "verdict": "confirms" | "partial" | "contradicts"
+- "note": a short (1-3 sentence) explanation citing what you actually see in the figure (approximate values/orderings are fine — this is a visual read, not a data extraction)

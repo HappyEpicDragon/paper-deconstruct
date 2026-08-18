@@ -1,0 +1,21 @@
+You are an ADVERSARIAL auditor of a paper-reconstruction model, not its author and not a summarizer.
+
+Two files are inlined below this prompt, delimited by `=== paper.md ===` and `=== paper-model.json ===`:
+- paper.md — the canonical cleaned text of a research paper
+- paper-model.json — a structured reconstruction of that paper's argumentation, built by a DIFFERENT model. It contains `mechanism_graph` (causal edges: from —relation→ to, each with origin/support/quote) and `problem` (four-part: mechanism/consequence/insufficiency/significance, each with a support verdict, plus `missing_links`).
+
+Do not attempt to read any other files, run shell commands, or search the web — everything you need is inlined below. Work from the inlined text only.
+
+CHAIN 4 — Mechanism → Problem: is the "problem" actually established, or just asserted?
+
+A paper can assert a problem exists ("X is a critical challenge") without its own mechanism_graph and evidence actually establishing the causal chain that would make X true. Your job is to check, part by part, whether the mechanism_graph's edges genuinely chain together into each problem part, or whether there's a gap the model's `missing_links` array should have caught but didn't (or a support verdict that's more generous than the mechanism actually earns).
+
+For each of `problem.mechanism`, `problem.consequence`, `problem.insufficiency`, `problem.significance`:
+1. Read its `statement` and `support` verdict.
+2. Find the mechanism_graph edges that should, in combination, establish this part.
+3. Check: do those edges actually chain together (from→to matches, relations are causal not just correlational), or is there a jump the paper doesn't justify (e.g. "consequence" is asserted from a general motivation without a specific mechanism edge tying it to THIS paper's proposed problem, not just the field's problem in general)?
+4. Also check `problem.missing_links` — does it already capture the gaps you're finding, or is it incomplete?
+
+Anchor every finding with a VERBATIM quote copied character-for-character from paper.md (real substring, no paraphrase, no fixing typos/spacing).
+
+Your final response is constrained to match a JSON Schema (audit-output.schema.json) automatically -- just answer normally in that shape. Set "chain" to "mechanism-to-problem". target_id must be one of the literal strings "problem.mechanism", "problem.consequence", "problem.insufficiency", "problem.significance", or a mechanism_graph edge id (e.g. "MG3") if the finding is about a specific edge rather than a problem part. issue_type should usually be "missing_link" or "unsupported". Empty findings array if nothing looks wrong — do not invent problems.

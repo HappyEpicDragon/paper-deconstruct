@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "audit figure recheck output",
+  "description": "Forced response shape for codex's independent re-read of one figure (cross_audit.mjs figure-recheck pass). No quote field — this is a vision judgment, not a text extraction, so it cannot be verified by verify_quotes.mjs; it is compared against the recorded extraction.consistency.verdict instead.",
+  "type": "object",
+  "properties": {
+    "verdict": { "enum": ["confirms", "partial", "contradicts"] },
+    "note": { "type": "string" }
+  },
+  "required": ["verdict", "note"],
+  "additionalProperties": false
+}

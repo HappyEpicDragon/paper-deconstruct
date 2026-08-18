@@ -1,0 +1,9 @@
+# Skill output produced when running this locally against real papers —
+# never meant to be committed alongside the skill's own source.
+output/
+*.pdf
+
+# scratch
+*.log
+.DS_Store
+node_modules/
