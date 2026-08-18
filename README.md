@@ -14,14 +14,12 @@ A Claude Code skill that reconstructs a paper's argumentation structure — not 
 npx skills add HappyEpicDragon/paper-deconstruct
 ```
 
-装完之后，在 Claude Code 里对着一篇 PDF 说"拆一下这篇论文"，或者用注册好的 slash 命令：
+装完之后，在 Claude Code 里对着一篇 PDF 说"拆一下这篇论文"就行——skill 名本身就是 slash 命令，也可以直接：
 
 ```
-/拆论文 /path/to/paper.pdf
-/拆论文 /path/to/papers-folder full
+/paper-deconstruct /path/to/paper.pdf
+/paper-deconstruct /path/to/papers-folder full
 ```
-
-第一个参数是文件或目录路径，第二个参数是模式（`triage` 默认 / `full`，见下文）。
 
 ## 为什么不是"总结"
 
@@ -133,7 +131,7 @@ git clone https://github.com/HappyEpicDragon/paper-deconstruct.git
 ln -s "$(pwd)/paper-deconstruct" /path/to/your/project/.claude/skills/paper-deconstruct
 ```
 
-想要 slash 命令 `/拆论文`，另建一个薄封装：
+`/paper-deconstruct` 已经因为 skill 名本身而可用，不需要额外注册。如果想要一个不同名字的短别名（比如 `/deconstruct-paper`），另建一个薄封装：
 
 ```markdown
 ---
@@ -143,7 +141,7 @@ arguments: [path, mode]
 ---
 对 `$path` 运行 paper-deconstruct skill（见 `.claude/skills/paper-deconstruct/SKILL.md`）。模式：`$mode`（默认 triage）。
 ```
-存到 `.claude/commands/拆论文.md`。
+存到 `.claude/commands/deconstruct-paper.md`。
 
 ## License
 
