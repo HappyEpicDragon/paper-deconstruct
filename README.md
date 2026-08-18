@@ -11,7 +11,7 @@ A Claude Code skill that reconstructs a paper's argumentation structure — not 
 ## 快速开始
 
 ```bash
-npx skills add <owner>/paper-deconstruct
+npx skills add HappyEpicDragon/paper-deconstruct
 ```
 
 装完之后，在 Claude Code 里对着一篇 PDF 说"拆一下这篇论文"，或者用注册好的 slash 命令：
@@ -129,7 +129,7 @@ paper-deconstruct/
 ## 手动安装（不用 npx skills）
 
 ```bash
-git clone https://github.com/<owner>/paper-deconstruct.git
+git clone https://github.com/HappyEpicDragon/paper-deconstruct.git
 ln -s "$(pwd)/paper-deconstruct" /path/to/your/project/.claude/skills/paper-deconstruct
 ```
 
