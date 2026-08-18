@@ -1,6 +1,6 @@
 ---
 name: paper-deconstruct
-description: 论文论证结构恢复器——把一篇论文重建为可追溯的研究结构（quote 全程机器校验），产出两页 paper-map、evidence-ledger 和 5–10 个真正需要人判断的问题。不是论文总结器。输入可以是单个 PDF/md/txt，也可以是一个装着多篇 PDF 的目录（每篇独立处理）；交付物落在论文自己所在目录下的同名子目录里，不建独立的输出树。Use when the user asks to 拆论文 / deconstruct a paper (or a folder of papers) / run paper-deconstruct on a PDF, markdown file, or directory. Modes: triage (10 分钟判断值不值得深拆) / full (完整重建).
+description: "论文论证结构恢复器——把一篇论文重建为可追溯的研究结构（quote 全程机器校验），产出两页 paper-map、evidence-ledger 和 5–10 个真正需要人判断的问题。不是论文总结器。输入可以是单个 PDF/md/txt，也可以是一个装着多篇 PDF 的目录（每篇独立处理）；交付物落在论文自己所在目录下的同名子目录里，不建独立的输出树。Use when the user asks to 拆论文 / deconstruct a paper (or a folder of papers) / run paper-deconstruct on a PDF, markdown file, or directory. Modes — triage (10 分钟判断值不值得深拆) / full (完整重建)."
 ---
 
 # paper-deconstruct
